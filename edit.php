@@ -2,58 +2,42 @@
 require 'config.php';
 require_login();
 $id = intval($_GET['id'] ?? 0);
-if ($id <= 0) {
-  header("Location: index.php");
-  exit;
-}
-$stmt = $conn->prepare("SELECT id, title, content FROM posts WHERE id = ?");
+$stmt = $conn->prepare("SELECT * FROM posts WHERE id=?");
 $stmt->bind_param("i", $id);
 $stmt->execute();
 $post = $stmt->get_result()->fetch_assoc();
-if (!$post) {
-  header("Location: index.php");
-  exit;
-}
-$error = "";
-if ($_SERVER["REQUEST_METHOD"] == "POST") {
+if (!$post) die('Post not found.');
+if (!can_modify_post($post['user_id'])) die('Unauthorized.');
+$err = '';
+$ok = '';
+if ($_SERVER['REQUEST_METHOD'] === 'POST') {
   $title = trim($_POST['title'] ?? '');
   $content = trim($_POST['content'] ?? '');
-  if ($title === "" || $content === "") {
-    $error = "Title and content are required.";
-  } else {
-    $up = $conn->prepare("UPDATE posts SET title = ?, content = ? WHERE id = ?");
-    $up->bind_param("ssi", $title, $content, $id);
-    $up->execute();
-    header("Location: index.php");
-    exit;
+  if (!$title || !$content) $err = 'Title & content required.';
+  else {
+    $u = $conn->prepare("UPDATE posts SET title=?, content=? WHERE id=?");
+    $u->bind_param("ssi", $title, $content, $id);
+    $u->execute();
+    $ok = 'Post updated.';
+    $post['title'] = $title;
+    $post['content'] = $content;
   }
 }
+include 'header.php';
 ?>
-<!DOCTYPE html>
-<html>
-
-<head>
-  <meta charset="utf-8">
-  <title>Edit Post</title>
-  <link rel="stylesheet" href="style.css">
-</head>
-
-<body>
-  <header>
-    <h1>Edit Post</h1>
-    <nav>
-      <a class="btn" href="index.php">Back</a>
-      <a class="btn" href="logout.php">Logout</a>
-    </nav>
-  </header>
-  <?php if ($error): ?><div class="alert"><?= htmlspecialchars($error) ?></div><?php endif; ?>
-  <form method="POST">
-    <label>Title</label>
-    <input type="text" name="title" value="<?= htmlspecialchars($post['title']) ?>" required>
-    <label>Content</label>
-    <textarea name="content" rows="8" required><?= htmlspecialchars($post['content']) ?></textarea>
-    <button class="btn btn-primary" type="submit">Update</button>
+<div class="container">
+  <h3 class="mb-3">Edit Post</h3>
+  <?php if ($err): ?><div class="alert alert-danger"><?= e($err) ?></div><?php endif; ?>
+  <?php if ($ok):  ?><div class="alert alert-success"><?= e($ok)  ?></div><?php endif; ?>
+  <form method="post" class="card p-4">
+    <div class="mb-3"><label class="form-label">Title</label>
+      <input class="form-control" name="title" value="<?= e($post['title']) ?>" required>
+    </div>
+    <div class="mb-3"><label class="form-label">Content</label>
+      <textarea class="form-control" rows="6" name="content" required><?= e($post['content']) ?></textarea>
+    </div>
+    <button class="btn btn-primary btn-rounded">Save</button>
+    <a class="btn btn-outline-secondary btn-rounded" href="index.php">Cancel</a>
   </form>
-</body>
-
-</html>
+</div>
+<?php include 'footer.php'; ?>
