@@ -54,10 +54,31 @@ include 'header.php';
           <?php if (can_modify_post($p['user_id'])): ?>
             <div class="d-flex gap-2">
               <a class="btn btn-sm btn-outline-secondary" href="edit.php?id=<?= $p['id'] ?>">Edit</a>
-              <form method="post" action="delete.php" onsubmit="return confirm('Delete this post?')" class="m-0">
-                <input type="hidden" name="id" value="<?= $p['id'] ?>">
-                <button class="btn btn-sm btn-danger">Delete</button>
-              </form>
+              <!-- Delete button triggers modal -->
+              <button type="button" class="btn btn-sm btn-danger" data-bs-toggle="modal" data-bs-target="#deletePost<?= $p['id'] ?>">
+                Delete
+              </button>
+            </div>
+            <!-- Modal -->
+            <div class="modal fade" id="deletePost<?= $p['id'] ?>" tabindex="-1">
+              <div class="modal-dialog modal-dialog-centered">
+                <div class="modal-content">
+                  <div class="modal-header">
+                    <h5 class="modal-title">Confirm Delete</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                  </div>
+                  <div class="modal-body">
+                    Are you sure you want to delete post <strong><?= e($p['title']) ?></strong>?
+                  </div>
+                  <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <form method="post" action="delete.php" class="m-0">
+                      <input type="hidden" name="id" value="<?= $p['id'] ?>">
+                      <button class="btn btn-danger">Delete</button>
+                    </form>
+                  </div>
+                </div>
+              </div>
             </div>
           <?php endif; ?>
         </div>

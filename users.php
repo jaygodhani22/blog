@@ -4,6 +4,7 @@ require_login();
 if (!is_admin()) die('Access denied: Admins only.');
 $err = '';
 $ok = '';
+// --- Create Editor ---
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['create_editor'])) {
   $username = trim($_POST['username'] ?? '');
   $name = trim($_POST['name'] ?? '');
@@ -26,6 +27,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['create_editor'])) {
     $err = $e->getMessage();
   }
 }
+// --- Delete User ---
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['delete_id'])) {
   $id = intval($_POST['delete_id']);
   if ($id == current_user_id()) {
@@ -85,10 +87,31 @@ include 'header.php';
             <?php if ($u['id'] == current_user_id()): ?>
               <span class="text-muted">Current</span>
             <?php else: ?>
-              <form method="post" class="d-inline" onsubmit="return confirm('Delete this user?');">
-                <input type="hidden" name="delete_id" value="<?= $u['id'] ?>">
-                <button class="btn btn-sm btn-danger">Delete</button>
-              </form>
+              <!-- Delete Button triggers Modal -->
+              <button type="button" class="btn btn-sm btn-danger" data-bs-toggle="modal" data-bs-target="#deleteUser<?= $u['id'] ?>">
+                Delete
+              </button>
+              <!-- Modal -->
+              <div class="modal fade" id="deleteUser<?= $u['id'] ?>" tabindex="-1">
+                <div class="modal-dialog modal-dialog-centered">
+                  <div class="modal-content">
+                    <div class="modal-header">
+                      <h5 class="modal-title">Confirm Delete</h5>
+                      <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                    </div>
+                    <div class="modal-body">
+                      Are you sure you want to delete user <strong><?= e($u['username']) ?></strong>?
+                    </div>
+                    <div class="modal-footer">
+                      <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                      <form method="post" class="m-0">
+                        <input type="hidden" name="delete_id" value="<?= $u['id'] ?>">
+                        <button class="btn btn-danger">Delete</button>
+                      </form>
+                    </div>
+                  </div>
+                </div>
+              </div>
             <?php endif; ?>
           </td>
         </tr>
